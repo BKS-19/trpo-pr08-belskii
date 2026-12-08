@@ -8,7 +8,7 @@ use App\Controller\HomeController;
 use App\Core\Data;
 use App\Core\Router;
 use App\Core\View;
-use App\Model\PreviewCatalog;
+use App\Repository\ProductRepository;
 
 spl_autoload_register(static function (string $class): void {
     if (!str_starts_with($class, 'App\\')) {
@@ -26,8 +26,9 @@ $root = dirname(__DIR__);
 $dataset = $root . '/dataset';
 $view = new View($root . '/views', Data::json($dataset . '/pages.json'));
 $home = new HomeController($view, $dataset . '/assets/shop-logo.svg');
-$catalog = new CatalogController($view, new PreviewCatalog());
 $errors = new ErrorController($view);
+$products = new ProductRepository($dataset);
+$catalog = new CatalogController($view, $products, $errors);
 $controllers = [
     'HomeController' => $home,
     'CatalogController' => $catalog,
@@ -40,6 +41,7 @@ foreach (Data::csv($dataset . '/routes.csv') as $route) {
     $router->add($route['method'], $route['path'], [$controllers[$route['controller']], $route['action']]);
 }
 
+$router->add('GET', '/product/{id}', $catalog->show(...));
 $router->add('GET', '/shop-logo', $home->logo(...));
 
 return $router;
